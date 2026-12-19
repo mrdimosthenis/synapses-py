@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "synapses-py"
+name = "synapses_pypi"
 version = "7.4.1"
 description = "A lightweight library for neural networks that runs anywhere"
 readme = "README.md"

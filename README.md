@@ -6,7 +6,7 @@ API documentation: <https://mrdimosthenis.github.io/synapses-py/>
 
 ```python
 # run
-pip install synapses-py==7.4.1
+pip install synapses_pypi==7.4.1
 # in the directory of your project
 ```
 
