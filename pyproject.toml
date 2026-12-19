@@ -30,6 +30,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/mrdimosthenis/synapses-py"
 Repository = "https://github.com/mrdimosthenis/synapses-py"
+Documentation = "https://mrdimosthenis.github.io/synapses-py/"
 
 [tool.setuptools.packages.find]
 include = ["synapses_py*"]

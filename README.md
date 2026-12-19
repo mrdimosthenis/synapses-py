@@ -2,6 +2,8 @@
 
 A plug-and-play library for **neural networks** written in **Python**!
 
+API documentation: <https://mrdimosthenis.github.io/synapses-py/>
+
 ```python
 # run
 pip install synapses-py==7.4.1
