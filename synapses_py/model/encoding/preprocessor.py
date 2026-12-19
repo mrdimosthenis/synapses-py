@@ -23,6 +23,20 @@ def updated_f(datapoint: Dict[str, str],
     raise TypeError('Attribute is neither Discrete nor Continuous')
 
 
+def realized_f(attr: Attribute) -> Attribute:
+    if isinstance(attr, DiscreteAttribute):
+        return discrete_attribute.realized(attr)
+    if isinstance(attr, ContinuousAttribute):
+        return attr
+    raise TypeError('Attribute is neither Discrete nor Continuous')
+
+
+def realized(preprocessor: Preprocessor) -> Preprocessor:
+    return utilities.lazy_realization(
+        preprocessor.map(lambda attr: realized_f(attr))
+    )
+
+
 def updated(datapoint: Dict[str, str],
             preprocessor: Preprocessor) -> Preprocessor:
     return preprocessor \
@@ -55,7 +69,7 @@ def init(keys_with_flags: Iterable[Tuple[str, bool]],
             key_with_flag[1],
             dataset_head
         ))
-    return utilities.lazy_realization(
+    return realized(
         dataset_tail.fold_left(
             init_preprocessor,
             lambda acc, datapoint: updated(datapoint, acc)
@@ -158,6 +172,6 @@ def f_sharp_deserialized(preprocessor_serialized: List[Dict]) -> Preprocessor:
 
 # public
 def of_json(s: str) -> Preprocessor:
-    return utilities.lazy_realization(
+    return realized(
         f_sharp_deserialized(json.loads(s))
     )

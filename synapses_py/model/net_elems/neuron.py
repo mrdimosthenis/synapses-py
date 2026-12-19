@@ -19,10 +19,15 @@ def init(input_size: int,
          activation_f: activation.Activation,
          weight_init_f: Callable[[], float]
          ) -> Neuron:
-    weights = utilities.lazy_realization(
-        seq.range(input_size + 1).map(lambda _: weight_init_f())
-    )
+    weights = seq.range(input_size + 1).map(lambda _: weight_init_f())
     return Neuron(activation_f, weights)
+
+
+def realized(neuron_val: Neuron) -> Neuron:
+    return Neuron(
+        neuron_val.activation_f,
+        utilities.lazy_realization(neuron_val.weights)
+    )
 
 
 def output(input_val: Sequence, neuron: Neuron) -> float:

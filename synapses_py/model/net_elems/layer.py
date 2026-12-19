@@ -55,11 +55,7 @@ def back_propagated(learning_rate: float,
 
 def realized(layer_val: Layer) -> Layer:
     return utilities.lazy_realization(
-        layer_val.map(lambda neuron_val:
-                      neuron.Neuron(
-                          neuron_val.activation_f,
-                          utilities.lazy_realization(neuron_val.weights)
-                      ))
+        layer_val.map(lambda neuron_val: neuron.realized(neuron_val))
     )
 
 

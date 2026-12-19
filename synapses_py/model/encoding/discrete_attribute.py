@@ -22,6 +22,13 @@ def updated(datapoint: Dict[str, str],
     return DiscreteAttribute(discrete_attribute.key, updated_vals)
 
 
+def realized(discrete_attribute: DiscreteAttribute) -> DiscreteAttribute:
+    return DiscreteAttribute(
+        discrete_attribute.key,
+        utilities.lazy_realization(discrete_attribute.values)
+    )
+
+
 def encode(value: str,
            discrete_attribute: DiscreteAttribute
            ) -> Sequence:
