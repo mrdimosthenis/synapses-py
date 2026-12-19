@@ -1,23 +1,21 @@
-from random import seed, random
-from typing import List, Optional, Callable, Iterable, Dict, Tuple
+import random
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from functional import seq
 
-from synapses_py.model import mathematics, draw
+from synapses_py.model import draw, mathematics
 from synapses_py.model.encoding import preprocessor
 from synapses_py.model.encoding.serialization import Preprocessor
 from synapses_py.model.net_elems import activation, network
 from synapses_py.model.net_elems.activation import Activation
 from synapses_py.model.net_elems.network import Network
 
-ActivationFunction = Activation
-
 
 class ActivationFunction:
-    sigmoid: ActivationFunction = activation.sigmoid
-    identity: ActivationFunction = activation.identity
-    tanh: ActivationFunction = activation.tanh
-    leakyReLU: ActivationFunction = activation.leakyReLU
+    sigmoid: Activation = activation.sigmoid
+    identity: Activation = activation.identity
+    tanh: Activation = activation.tanh
+    leakyReLU: Activation = activation.leakyReLU
 
 
 NeuralNetwork = Network
@@ -27,39 +25,46 @@ def seed_init_network(maybe_seed: Optional[int],
                       layers: List[int]
                       ) -> NeuralNetwork:
     layer_sizes = seq(layers)
-    if maybe_seed is not None:
-        seed(maybe_seed)
+    rnd = random.Random(maybe_seed) if maybe_seed is not None else random.Random()
     return network.init(
         layer_sizes,
         lambda _: activation.sigmoid,
-        lambda _: 1.0 - 2.0 * random()
+        lambda _: 1.0 - 2.0 * rnd.random()
     )
 
 
 def throw_if_input_not_match(network_val: NeuralNetwork,
                              input_values: List[float]) -> None:
     num_of_input_vals = len(input_values)
-    input_layer_size = network_val.head().head().weights.size() - 1
-    error_msg = 'the number of input values (' + \
-                str(num_of_input_vals) + \
-                ') does not match the size of the input layer (' + \
-                str(input_layer_size) + \
-                ')'
+    input_layer_size = network_val \
+        .head() \
+        .head() \
+        .weights \
+        .size() - 1
+    error_msg = (
+        'the number of input values (' +
+        str(num_of_input_vals) +
+        ') does not match the size of the input layer (' +
+        str(input_layer_size) +
+        ')'
+    )
     if num_of_input_vals != input_layer_size:
-        raise Exception(error_msg)
+        raise ValueError(error_msg)
 
 
 def throw_if_expected_not_match(network_val: NeuralNetwork,
                                 expected_output: List[float]) -> None:
     num_of_expected_vals = len(expected_output)
     output_layer_size = network_val.last().size()
-    error_msg = 'the number of expected values (' + \
-                str(num_of_expected_vals) + \
-                ') does not match the size of the output layer (' + \
-                str(output_layer_size) + \
-                ')'
+    error_msg = (
+        'the number of expected values (' +
+        str(num_of_expected_vals) +
+        ') does not match the size of the output layer (' +
+        str(output_layer_size) +
+        ')'
+    )
     if num_of_expected_vals != output_layer_size:
-        raise Exception(error_msg)
+        raise ValueError(error_msg)
 
 
 class NeuralNetwork:
@@ -79,9 +84,8 @@ class NeuralNetwork:
                        activation_f: Callable[[int], ActivationFunction],
                        weight_init_f: Callable[[int], float]
                        ) -> NeuralNetwork:
-        layer_sizes = seq(layers)
         return network.init(
-            layer_sizes,
+            seq(layers),
             activation_f,
             weight_init_f
         )
@@ -91,9 +95,8 @@ class NeuralNetwork:
                    input_values: List[float]
                    ) -> List[float]:
         throw_if_input_not_match(network_val, input_values)
-        input_val = seq(input_values)
         return network \
-            .output(input_val, network_val) \
+            .output(seq(input_values), network_val) \
             .to_list()
 
     @staticmethod
@@ -104,13 +107,13 @@ class NeuralNetwork:
                ) -> List[float]:
         throw_if_input_not_match(network_val, input_values)
         throw_if_expected_not_match(network_val, expected_output)
-        input_val = seq(input_values)
-        expected_val = seq(expected_output)
         return network \
-            .errors(learning_rate,
-                    input_val,
-                    expected_val,
-                    network_val) \
+            .errors(
+                learning_rate,
+                seq(input_values),
+                seq(expected_output),
+                network_val
+            ) \
             .to_list()
 
     @staticmethod
@@ -121,12 +124,10 @@ class NeuralNetwork:
             ) -> NeuralNetwork:
         throw_if_input_not_match(network_val, input_values)
         throw_if_expected_not_match(network_val, expected_output)
-        input_val = seq(input_values)
-        expected_val = seq(expected_output)
         return network.fit(
             learning_rate,
-            input_val,
-            expected_val,
+            seq(input_values),
+            seq(expected_output),
             network_val
         )
 
@@ -152,10 +153,10 @@ class DataPreprocessor:
     def init(keys_with_discrete_flags: List[Tuple[str, bool]],
              datapoints: Iterable[Dict[str, str]]
              ) -> DataPreprocessor:
-        keys_with_flags = seq(keys_with_discrete_flags)
-        dataset = seq(datapoints)
-        return preprocessor \
-            .init(keys_with_flags, dataset)
+        return preprocessor.init(
+            keys_with_discrete_flags,
+            datapoints
+        )
 
     @staticmethod
     def encodedDatapoint(preprocessor_val: DataPreprocessor,
@@ -169,9 +170,8 @@ class DataPreprocessor:
     def decodedDatapoint(preprocessor_val: DataPreprocessor,
                          encoded_values: List[float]
                          ) -> Dict[str, str]:
-        encoded_datapoint = seq(encoded_values)
         return preprocessor \
-            .decode(encoded_datapoint, preprocessor_val)
+            .decode(seq(encoded_values), preprocessor_val)
 
     @staticmethod
     def toJson(preprocessor_val: DataPreprocessor) -> str:
@@ -190,5 +190,5 @@ class Statistics:
             Iterable[Tuple[List[float], List[float]]]
     ) -> float:
         y_hats_with_ys = seq(expected_values_with_output_values) \
-            .map(lambda t: (seq(t[0]), seq(t[1])))
+            .map(lambda pair: (seq(pair[0]), seq(pair[1])))
         return mathematics.root_mean_square_error(y_hats_with_ys)

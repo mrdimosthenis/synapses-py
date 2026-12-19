@@ -3,7 +3,10 @@ from typing import Dict
 from functional import seq
 from functional.pipeline import Sequence
 
-from synapses_py.model.encoding.serialization import ContinuousAttribute, ContinuousAttributeSerialized
+from synapses_py.model.encoding.serialization import (
+    ContinuousAttribute,
+    ContinuousAttributeSerialized,
+)
 
 
 def parse(s: str) -> float:
@@ -24,10 +27,12 @@ def updated(datapoint: Dict[str, str],
 def encode(value: str,
            continuous_attribute: ContinuousAttribute
            ) -> Sequence:
-    return seq([0.5]) if \
-        (continuous_attribute.min == continuous_attribute.max) else \
-        seq([(parse(value) - continuous_attribute.min) /
-             (continuous_attribute.max - continuous_attribute.min)])
+    if continuous_attribute.min == continuous_attribute.max:
+        return seq([0.5])
+    return seq([
+        (parse(value) - continuous_attribute.min) /
+        (continuous_attribute.max - continuous_attribute.min)
+    ])
 
 
 def decode(encoded_values: Sequence,

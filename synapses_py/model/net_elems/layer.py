@@ -1,5 +1,5 @@
-from itertools import count
-from typing import Callable, Tuple, List
+from typing import Callable, List, Tuple
+
 from functional import seq
 from functional.pipeline import Sequence
 
@@ -14,18 +14,18 @@ Layer = Sequence
 def init(input_size: int,
          output_size: int,
          activation_f: Activation,
-         weight_init_f: Callable[[], Callable[[], float]]
+         weight_init_f: Callable[[], float]
          ) -> Layer:
     return seq \
         .range(output_size) \
-        .map(lambda _:
-             neuron.init(input_size,
-                         activation_f,
-                         weight_init_f()))
+        .map(lambda _: neuron.init(input_size, activation_f, weight_init_f))
 
 
 def output(input_val: Sequence, layer_val: Layer) -> Sequence:
-    return layer_val.map(lambda x: neuron.output(input_val, x))
+    input_val = utilities.lazy_realization(input_val)
+    return utilities.lazy_realization(
+        layer_val.map(lambda neuron_val: neuron.output(input_val, neuron_val))
+    )
 
 
 def back_propagated(learning_rate: float,
@@ -33,27 +33,45 @@ def back_propagated(learning_rate: float,
                     output_with_errors: Sequence,
                     layer: Layer
                     ) -> Tuple[Sequence, Layer]:
-    errors_multi_with_new_neurons = output_with_errors \
+    input_val = utilities.lazy_realization(input_val)
+    results = output_with_errors \
         .zip(layer) \
-        .map(lambda t: neuron.back_propagated(learning_rate, input_val, t[0], t[1]))
-    (errors_multi, new_neurons) = utilities \
-        .lazy_unzip(errors_multi_with_new_neurons)
+        .map(lambda pair:
+             neuron.back_propagated(
+                 learning_rate,
+                 input_val,
+                 pair[0],
+                 pair[1]
+             ))
+    (errors_multi, new_neurons) = utilities.lazy_unzip(results)
+    initial_errors = seq([0.0] * input_val.size())
     in_errors = errors_multi.fold_left(
-        seq(count(0)).map(lambda _: 0.0),
-        lambda acc, x: acc.zip(x).map(lambda t: t[0] + t[1])
+        initial_errors,
+        lambda acc, errors:
+        acc.zip(errors).map(lambda pair: pair[0] + pair[1])
     )
-    return in_errors, new_neurons
+    return utilities.lazy_realization(in_errors), new_neurons
+
+
+def realized(layer_val: Layer) -> Layer:
+    return utilities.lazy_realization(
+        layer_val.map(lambda neuron_val:
+                      neuron.Neuron(
+                          neuron_val.activation_f,
+                          utilities.lazy_realization(neuron_val.weights)
+                      ))
+    )
 
 
 LayerSerialized = List[NeuronSerialized]
 
 
 def serialized(layer_val: Layer) -> LayerSerialized:
-    return seq(layer_val) \
-        .map(lambda x: neuron.serialized(x)) \
+    return layer_val \
+        .map(lambda neuron_val: neuron.serialized(neuron_val)) \
         .to_list()
 
 
 def deserialized(layer_serialized: LayerSerialized) -> Layer:
     return seq(layer_serialized) \
-        .map(lambda x: neuron.deserialized(x))
+        .map(lambda neuron_serialized: neuron.deserialized(neuron_serialized))

@@ -4,20 +4,21 @@ from functional import seq
 from functional.pipeline import Sequence
 
 from synapses_py.model import utilities
-from synapses_py.model.encoding.serialization import DiscreteAttribute, DiscreteAttributeSerialized
+from synapses_py.model.encoding.serialization import (
+    DiscreteAttribute,
+    DiscreteAttributeSerialized,
+)
 
 
 def updated(datapoint: Dict[str, str],
             discrete_attribute: DiscreteAttribute
             ) -> DiscreteAttribute:
-    exist = discrete_attribute \
+    value = datapoint[discrete_attribute.key]
+    exists = discrete_attribute \
         .values \
-        .exists(lambda x: x == datapoint[discrete_attribute.key])
-    updated_vals = discrete_attribute.values if exist else \
-        utilities.lazy_cons(
-            datapoint[discrete_attribute.key],
-            discrete_attribute.values
-        )
+        .exists(lambda x: x == value)
+    updated_vals = discrete_attribute.values if exists else \
+        utilities.lazy_cons(value, discrete_attribute.values)
     return DiscreteAttribute(discrete_attribute.key, updated_vals)
 
 

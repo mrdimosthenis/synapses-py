@@ -51,7 +51,26 @@ fitNetwork = \
 
 `fitNetwork` is a new neural network trained with a single observation.
 
-To train a neural network, you should fit with multiple datapoints
+To train a neural network, fit with multiple datapoints, for example:
+
+```python
+dataset = [
+    ([0.0, 0.0], [0.0]),
+    ([0.0, 1.0], [1.0]),
+    ([1.0, 0.0], [1.0]),
+    ([1.0, 1.0], [0.0])
+]
+
+trainedNetwork = neuralNetwork
+for epoch in range(1000):
+    for inputValues, expectedOutput in dataset:
+        trainedNetwork = NeuralNetwork.fit(
+            trainedNetwork,
+            learningRate,
+            inputValues,
+            expectedOutput
+        )
+```
 
 ### Create a customized neural network
 
@@ -59,6 +78,8 @@ The _activation function_ of the neurons created with `NeuralNetwork.init`, is a
 If you want to customize the _activation functions_ and the _weight distribution_, call `NeuralNetwork.customizedInit`.
 
 ```python
+from random import random
+
 def activationF(layerIndex):
     if layerIndex == 0:
         return ActivationFunction.sigmoid
@@ -84,7 +105,7 @@ customizedNetwork = \
 
 Call `NeuralNetwork.toSvg` to take a brief look at its _svg drawing_.
 
-![Network Drawing](https://github.com/mrdimosthenis/Synapses/blob/master/network-drawing.png?raw=true)
+![Network Drawing](https://github.com/mrdimosthenis/synapses-py/blob/master/network-drawing.png?raw=true)
 
 The color of each neuron depends on its _activation function_
 while the transparency of the synapses depends on their _weight_.

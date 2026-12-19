@@ -1,6 +1,6 @@
+from dataclasses import dataclass
 from typing import List
 
-from dataclasses import dataclass
 from functional.pipeline import Sequence
 
 
@@ -11,21 +11,16 @@ class Attribute:
 
 @dataclass(frozen=True)
 class DiscreteAttribute(Attribute):
-    key: str
     values: Sequence
 
 
 @dataclass(frozen=True)
 class ContinuousAttribute(Attribute):
-    key: str
     min: float
     max: float
 
 
 Preprocessor = Sequence
-
-
-##
 
 
 @dataclass(frozen=True)
@@ -35,12 +30,10 @@ class AttributeSerialized:
 
 @dataclass(frozen=True)
 class DiscreteAttributeSerialized(AttributeSerialized):
-    key: str
     values: List[str]
 
 
 @dataclass(frozen=True)
 class ContinuousAttributeSerialized(AttributeSerialized):
-    key: str
     min: float
     max: float
