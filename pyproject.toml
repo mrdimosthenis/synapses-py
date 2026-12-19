@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "synapses_pypi"
-version = "8.0.0rc1"
+version = "8.0.0"
 description = "A lightweight library for neural networks that runs anywhere"
 readme = "README.md"
 requires-python = ">=3.9"
