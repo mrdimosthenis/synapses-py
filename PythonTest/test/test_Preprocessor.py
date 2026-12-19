@@ -16,23 +16,17 @@ def load_datapoints():
 datapoints = load_datapoints()
 pixel_keys_with_flags = [("pixel" + str(i), False) for i in range(784)]
 keys_with_discrete_flags = [("label", True)] + pixel_keys_with_flags
-justCreatedPreprocessor = DataPreprocessor.init(
+justCreatedPreprocessor = DataPreprocessor(
     keys_with_discrete_flags,
     iter(datapoints)
 )
-justCreatedPreprocessorJson = DataPreprocessor.toJson(justCreatedPreprocessor)
+justCreatedPreprocessorJson = justCreatedPreprocessor.toJson()
 
 preprocessor_data = (RESOURCES / "preprocessor.json").read_text()
-preprocessor = DataPreprocessor.ofJson(preprocessor_data)
+preprocessor = DataPreprocessor(preprocessor_data)
 first_datapoint = datapoints[0]
-firstEncodedDatapoint = DataPreprocessor.encodedDatapoint(
-    preprocessor,
-    first_datapoint
-)
-firstDecodedDatapoint = DataPreprocessor.decodedDatapoint(
-    preprocessor,
-    firstEncodedDatapoint
-)
+firstEncodedDatapoint = preprocessor.encodedDatapoint(first_datapoint)
+firstDecodedDatapoint = preprocessor.decodedDatapoint(firstEncodedDatapoint)
 firstDecodedDatapointValues = [
     float(value)
     for _, value in sorted(firstDecodedDatapoint.items())
@@ -47,9 +41,7 @@ class TestPreprocessor(unittest.TestCase):
         )
 
     def test_justCreatedPreprocessorToOfJson(self):
-        preprocessor_json = DataPreprocessor.toJson(
-            DataPreprocessor.ofJson(justCreatedPreprocessorJson)
-        )
+        preprocessor_json = DataPreprocessor(justCreatedPreprocessorJson).toJson()
         self.assertEqual(
             justCreatedPreprocessorJson,
             preprocessor_json

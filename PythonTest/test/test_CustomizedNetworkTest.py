@@ -28,27 +28,24 @@ class TestCustomizedNetworkTest(unittest.TestCase):
         def weight_init_f(_layer_index: int) -> float:
             return 1.0 - 2.0 * rnd.random()
 
-        self.just_created_network = NeuralNetwork.customizedInit(
+        self.just_created_network = NeuralNetwork(
             layers,
             activation_f,
             weight_init_f
         )
         self.network_json = (RESOURCES / "network.json").read_text()
         self.network_svg = (RESOURCES / "drawing.svg").read_text()
-        self.network = NeuralNetwork.ofJson(self.network_json)
+        self.network = NeuralNetwork(self.network_json)
         self.input_values = [1.0, 0.5625, 0.511111, 0.47619]
         self.expected_output = [0.4, 0.05, 0.2]
-        self.prediction = NeuralNetwork.prediction(
-            self.network,
-            self.input_values
-        )
+        self.prediction = self.network.prediction(self.input_values)
 
     def test_neural_network_of_to_json(self):
-        just_created_json = NeuralNetwork.toJson(self.just_created_network)
-        net_json = NeuralNetwork.ofJson(just_created_json)
+        just_created_json = self.just_created_network.toJson()
+        net_json = NeuralNetwork(just_created_json)
         self.assertEqual(
             just_created_json,
-            NeuralNetwork.toJson(net_json)
+            net_json.toJson()
         )
 
     def test_neural_network_prediction(self):
@@ -67,8 +64,7 @@ class TestCustomizedNetworkTest(unittest.TestCase):
                 -0.020697751199962006,
                 0.16262549411136246
             ],
-            NeuralNetwork.errors(
-                self.network,
+            self.network.errors(
                 0.01,
                 self.input_values,
                 self.expected_output
@@ -79,8 +75,7 @@ class TestCustomizedNetworkTest(unittest.TestCase):
         assert_lists_close(
             self,
             [0.0, 0.0, 0.0, 0.0],
-            NeuralNetwork.errors(
-                self.network,
+            self.network.errors(
                 0.01,
                 self.input_values,
                 self.prediction
@@ -88,8 +83,7 @@ class TestCustomizedNetworkTest(unittest.TestCase):
         )
 
     def test_fit_neural_network_prediction(self):
-        fit_network = NeuralNetwork.fit(
-            self.network,
+        self.network.fit(
             0.01,
             self.input_values,
             self.expected_output
@@ -101,13 +95,13 @@ class TestCustomizedNetworkTest(unittest.TestCase):
                 -0.1512597400936579,
                 0.5632363212359351
             ],
-            NeuralNetwork.prediction(fit_network, self.input_values)
+            self.network.prediction(self.input_values)
         )
 
     def test_neural_network_of_to_svg(self):
         self.assertEqual(
             self.network_svg,
-            NeuralNetwork.toSvg(self.network)
+            self.network.toSvg()
         )
 
 

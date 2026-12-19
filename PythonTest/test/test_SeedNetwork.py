@@ -10,7 +10,7 @@ NEURAL_NETWORK_JSON = '[[{"activationF":"sigmoid","weights":[-0.5547132854011279
 class TestSeedNetwork(unittest.TestCase):
 
     def setUp(self):
-        self.neural_network = NeuralNetwork.initWithSeed(1000, LAYERS)
+        self.neural_network = NeuralNetwork(LAYERS, 1000)
         self.input_values = [1.0, 0.5625, 0.511111, 0.47619]
         self.learning_rate = 0.99
         self.expected_output = [0.4, 0.05, 0.2]
@@ -18,14 +18,20 @@ class TestSeedNetwork(unittest.TestCase):
     def test_neural_network_to_json(self):
         self.assertEqual(
             NEURAL_NETWORK_JSON,
-            NeuralNetwork.toJson(self.neural_network)
+            self.neural_network.toJson()
+        )
+
+    def test_neural_network_of_to_json(self):
+        self.assertEqual(
+            NEURAL_NETWORK_JSON,
+            NeuralNetwork(NEURAL_NETWORK_JSON).toJson()
         )
 
     def test_neural_network_prediction(self):
         assert_lists_close(
             self,
             [0.6907499310213903, 0.15020551903310392, 0.4506408982648829],
-            NeuralNetwork.prediction(self.neural_network, self.input_values)
+            self.neural_network.prediction(self.input_values)
         )
 
     def test_neural_network_normal_errors(self):
@@ -37,8 +43,7 @@ class TestSeedNetwork(unittest.TestCase):
                 0.0007898438758558734,
                 0.0017906534887919814
             ],
-            NeuralNetwork.errors(
-                self.neural_network,
+            self.neural_network.errors(
                 self.learning_rate,
                 self.input_values,
                 self.expected_output
@@ -46,15 +51,11 @@ class TestSeedNetwork(unittest.TestCase):
         )
 
     def test_neural_network_zero_errors(self):
-        prediction = NeuralNetwork.prediction(
-            self.neural_network,
-            self.input_values
-        )
+        prediction = self.neural_network.prediction(self.input_values)
         assert_lists_close(
             self,
             [0.0, 0.0, 0.0, 0.0],
-            NeuralNetwork.errors(
-                self.neural_network,
+            self.neural_network.errors(
                 self.learning_rate,
                 self.input_values,
                 prediction
@@ -62,16 +63,16 @@ class TestSeedNetwork(unittest.TestCase):
         )
 
     def test_fit_neural_network_prediction(self):
-        fit_network = NeuralNetwork.fit(
-            self.neural_network,
+        result = self.neural_network.fit(
             self.learning_rate,
             self.input_values,
             self.expected_output
         )
+        self.assertIsNone(result)
         assert_lists_close(
             self,
             [0.6511701146655452, 0.1463029627850007, 0.4074443264550866],
-            NeuralNetwork.prediction(fit_network, self.input_values)
+            self.neural_network.prediction(self.input_values)
         )
 
 

@@ -18,12 +18,9 @@ class ActivationFunction:
     leakyReLU: Activation = activation.leakyReLU
 
 
-NeuralNetwork = Network
-
-
 def seed_init_network(maybe_seed: Optional[int],
                       layers: List[int]
-                      ) -> NeuralNetwork:
+                      ) -> Network:
     layer_sizes = seq(layers)
     rnd = random.Random(maybe_seed) if maybe_seed is not None else random.Random()
     return network.init(
@@ -33,7 +30,7 @@ def seed_init_network(maybe_seed: Optional[int],
     )
 
 
-def throw_if_input_not_match(network_val: NeuralNetwork,
+def throw_if_input_not_match(network_val: Network,
                              input_values: List[float]) -> None:
     num_of_input_vals = len(input_values)
     input_layer_size = network_val \
@@ -52,7 +49,7 @@ def throw_if_input_not_match(network_val: NeuralNetwork,
         raise ValueError(error_msg)
 
 
-def throw_if_expected_not_match(network_val: NeuralNetwork,
+def throw_if_expected_not_match(network_val: Network,
                                 expected_output: List[float]) -> None:
     num_of_expected_vals = len(expected_output)
     output_layer_size = network_val.last().size()
@@ -69,117 +66,106 @@ def throw_if_expected_not_match(network_val: NeuralNetwork,
 
 class NeuralNetwork:
 
-    @staticmethod
-    def init(layers: List[int]) -> NeuralNetwork:
-        return seed_init_network(None, layers)
+    def __init__(self,
+                 layers_or_json,
+                 seed: Optional[int] = None,
+                 activation_f: Optional[Callable[[int], ActivationFunction]] = None,
+                 weight_init_f: Optional[Callable[[int], float]] = None):
+        if isinstance(layers_or_json, str):
+            if seed is not None or activation_f is not None or weight_init_f is not None:
+                raise TypeError(
+                    'JSON construction does not accept seed or initializer arguments'
+                )
+            self._contents = network.of_json(layers_or_json)
+            return
 
-    @staticmethod
-    def initWithSeed(seed_val: int,
-                     layers: List[int]
-                     ) -> NeuralNetwork:
-        return seed_init_network(seed_val, layers)
+        if callable(seed):
+            if activation_f is None or weight_init_f is not None:
+                raise TypeError(
+                    'customized construction requires activation_f and weight_init_f'
+                )
+            activation_f, weight_init_f = seed, activation_f
+            seed = None
 
-    @staticmethod
-    def customizedInit(layers: List[int],
-                       activation_f: Callable[[int], ActivationFunction],
-                       weight_init_f: Callable[[int], float]
-                       ) -> NeuralNetwork:
-        return network.init(
-            seq(layers),
-            activation_f,
-            weight_init_f
-        )
+        if activation_f is not None or weight_init_f is not None:
+            if seed is not None or activation_f is None or weight_init_f is None:
+                raise TypeError(
+                    'customized construction requires activation_f and weight_init_f, without seed'
+                )
+            self._contents = network.init(seq(layers_or_json), activation_f, weight_init_f)
+        else:
+            if seed is not None and not isinstance(seed, int):
+                raise TypeError('seed must be an int')
+            self._contents = seed_init_network(seed, layers_or_json)
 
-    @staticmethod
-    def prediction(network_val: NeuralNetwork,
-                   input_values: List[float]
-                   ) -> List[float]:
-        throw_if_input_not_match(network_val, input_values)
+    def prediction(self, input_values: List[float]) -> List[float]:
+        throw_if_input_not_match(self._contents, input_values)
         return network \
-            .output(seq(input_values), network_val) \
+            .output(seq(input_values), self._contents) \
             .to_list()
 
-    @staticmethod
-    def errors(network_val: NeuralNetwork,
+    def errors(self,
                learning_rate: float,
                input_values: List[float],
                expected_output: List[float]
                ) -> List[float]:
-        throw_if_input_not_match(network_val, input_values)
-        throw_if_expected_not_match(network_val, expected_output)
+        throw_if_input_not_match(self._contents, input_values)
+        throw_if_expected_not_match(self._contents, expected_output)
         return network \
             .errors(
                 learning_rate,
                 seq(input_values),
                 seq(expected_output),
-                network_val
+                self._contents
             ) \
             .to_list()
 
-    @staticmethod
-    def fit(network_val: NeuralNetwork,
+    def fit(self,
             learning_rate: float,
             input_values: List[float],
             expected_output: List[float]
-            ) -> NeuralNetwork:
-        throw_if_input_not_match(network_val, input_values)
-        throw_if_expected_not_match(network_val, expected_output)
-        return network.fit(
+            ) -> None:
+        throw_if_input_not_match(self._contents, input_values)
+        throw_if_expected_not_match(self._contents, expected_output)
+        self._contents = network.fit(
             learning_rate,
             seq(input_values),
             seq(expected_output),
-            network_val
+            self._contents
         )
 
-    @staticmethod
-    def toJson(network_val: NeuralNetwork) -> str:
-        return network.to_json(network_val)
+    def toJson(self) -> str:
+        return network.to_json(self._contents)
 
-    @staticmethod
-    def ofJson(json_val: str) -> NeuralNetwork:
-        return network.of_json(json_val)
-
-    @staticmethod
-    def toSvg(network_val: NeuralNetwork) -> str:
-        return draw.network_svg(network_val)
-
-
-DataPreprocessor = Preprocessor
+    def toSvg(self) -> str:
+        return draw.network_svg(self._contents)
 
 
 class DataPreprocessor:
 
-    @staticmethod
-    def init(keys_with_discrete_flags: List[Tuple[str, bool]],
-             datapoints: Iterable[Dict[str, str]]
-             ) -> DataPreprocessor:
-        return preprocessor.init(
-            keys_with_discrete_flags,
-            datapoints
-        )
+    def __init__(self,
+                 keys_or_json,
+                 datapoints: Optional[Iterable[Dict[str, str]]] = None):
+        if isinstance(keys_or_json, str):
+            if datapoints is not None:
+                raise TypeError('JSON construction does not accept datapoints')
+            self._contents: Preprocessor = preprocessor.of_json(keys_or_json)
+        else:
+            if datapoints is None:
+                raise TypeError('datapoints are required when initializing from attributes')
+            self._contents = preprocessor.init(keys_or_json, datapoints)
 
-    @staticmethod
-    def encodedDatapoint(preprocessor_val: DataPreprocessor,
-                         datapoint: Dict[str, str]
-                         ) -> List[float]:
+    def encodedDatapoint(self, datapoint: Dict[str, str]) -> List[float]:
         return preprocessor \
-            .encode(datapoint, preprocessor_val) \
+            .encode(datapoint, self._contents) \
             .to_list()
 
-    @staticmethod
-    def decodedDatapoint(preprocessor_val: DataPreprocessor,
-                         encoded_values: List[float]
-                         ) -> Dict[str, str]:
+    def decodedDatapoint(self, encoded_values: List[float]) -> Dict[str, str]:
         return preprocessor \
-            .decode(seq(encoded_values), preprocessor_val)
+            .decode(seq(encoded_values), self._contents)
 
-    @staticmethod
-    def toJson(preprocessor_val: DataPreprocessor) -> str:
-        return preprocessor.to_json(preprocessor_val)
-
-    @staticmethod
-    def ofJson(json_val: str) -> DataPreprocessor:
-        return preprocessor.of_json(json_val)
+    def toJson(self) -> str:
+        return preprocessor.to_json(self._contents)
 
 
 class Statistics:
